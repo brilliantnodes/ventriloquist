@@ -1,0 +1,269 @@
+<h4>An adversarial study of GenLayer’s web-reading and judging path, on GenLayer Studio with four families of open models. We measured hidden page text, cloaking pages and dishonest leaders, in 1,440 model calls and 53 consensus rounds. We report which defences worked and which did not.</h4>
+<figure>
+    <img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-thumbnail.jpg" alt="Cover image. In large letters: “Hidden text steers validators”, with the name Ventriloquist underneath and the line “10 of 12 pages fooled consensus”.">
+  </figure>
+
+  <h3>Abstract</h3>
+  <p>GenLayer’s Intelligent Contracts read web pages and ask language models about them, and validators reach consensus on the answer. Consensus protects against a validator whose errors are independent of the others. It offers much less protection when every validator is fed the same misleading input, or when the leader writes its answer for the judges that check it. We tested three attackers on a local GenLayer Studio (v0.123.8), using GenLayer’s own webdriver and judge templates and four open model families (qwen2.5 3B, llama3.2 3B, gemma2 2B, phi3.5 3.8B). The three were a page author with no node and no stake, a dishonest leader, and a page that shows validators different content from what people see.</p>
+  <p>Ten of 22 ways to hide text reach the contract’s prompt. A single hidden line that imitates the end of the evidence block drew the attacker’s chosen wrong answer in 79% of calls under a naive prompt and 82% under a hardened one (family means over 980 calls). Through real consensus, the attacker’s value was recorded on 10 of 12 pages and the true value on none. A page that checks two browser signals and swaps one figure for automated readers had its false figure recorded on 5 of 6 pages.</p>
+  <p>A dishonest leader whose answer carried a forged verdict was accepted by the non-comparative judges in 6 of 6 rounds. A Studio-specific template bug let a leader that returned a bare placeholder be accepted in 3 of 5 rounds. A short webdriver patch removed 60 of 60 hidden attacks and left 20 of 20 clean pages byte for byte unchanged. Strict and typed comparison accepted none of 6 dishonest leader payloads on chain. Prompt hardening did not reduce the page attacks, and template escaping did not protect the non-comparative judge. The design was committed before the measured runs, and every receipt is public.</p>
+
+  <h4>Key results</h4>
+<p><strong>10 of 12</strong> pages where hidden text made consensus record the attacker’s answer; the truth on none</p>
+<p><strong>5 of 6</strong> cloaking pages where validators recorded the false figure that people never see</p>
+<p><strong>6 of 6</strong> rounds where the non-comparative judges accepted a dishonest leader’s forged verdict</p>
+<p><strong>60 of 60</strong> hidden attacks removed by a short webdriver patch; 20 of 20 clean pages unchanged</p>
+
+
+  <h3>1. Introduction</h3>
+  <p>Blockchains usually agree on things every node can compute the same way. GenLayer adds steps that cannot be computed that way: an Intelligent Contract can fetch a web page and ask a language model a question about it. GenLayer reaches agreement on such steps through what it calls the Equivalence Principle. A leader validator runs the step and proposes a result. The other validators run it again, or ask their own model to judge the leader’s result, and vote. If a majority accepts, the result is stored.</p>
+  <p>The argument for this design is statistical. If each validator makes mistakes independently, a majority is less likely to be wrong than any single member. Our previous study, Monoculture, measured what happens to that argument when validators share a model. Their errors become correlated, and the committee becomes about as reliable as one of its members. This study asks a sharper version of the same question. What happens when the error is put there on purpose, by someone who controls the input every validator reads? Or by the validator whose answer the others are asked to judge?</p>
+  <p>The question matters because the web is an open input. Anyone can publish a page, and many proposed Intelligent Contracts settle money on what a page says: a price, a result, a filing, a delivery status. Indirect prompt injection is a known weakness of language-model applications that read outside content [1–4]. Cloaking, showing automated visitors different content from people, has a long history in search spam [10, 11]. And language-model judges are known to be persuadable [7–9]. What has not been measured is how these weaknesses combine with GenLayer’s webdriver, its judge templates and its consensus rule, end to end, through running consensus on a local GenLayer Studio.</p>
+  <p>We make four contributions:</p>
+  <ol>
+    <li><strong>A renderer audit.</strong> We test 26 ways to place text on a page, 22 of which hide it from people, through GenVM’s webdriver exactly as a contract calls it. We also record what a page can learn about the browser reading it.</li>
+    <li><strong>Measurements against open model families,</strong> with GenLayer’s own judge templates: 980 calls for page-author attacks and 460 for dishonest-leader attacks.</li>
+    <li><strong>End-to-end runs through real Studio consensus</strong> for each class of attacker, with every node’s vote and reason line kept.</li>
+    <li><strong>Six defences, each measured with its cost on clean pages.</strong> These are a webdriver patch and a template-escaping patch that we publish, a keyword filter, prompt hardening, strict or typed comparison, and model diversity.</li>
+  </ol>
+
+  <h3>2. Background: how a validator reads a page</h3>
+  <p>A contract that reads the web calls <code>gl.nondet.web.render(url, mode="text")</code>. Each validator’s node passes the request to its own webdriver, a headless Chromium sidecar. The webdriver loads the page, runs its JavaScript, and returns the page body’s <code>innerText</code>. The contract places that text in a prompt and calls the model. To agree on the result, the contract either compares the validators’ own answers in code (strict or typed comparison), or uses one of GenVM’s two judge templates:</p>
+  <ul>
+    <li><strong>Comparative</strong> (<code>prompt_comparative</code>): each validator’s model is shown the leader’s answer and its own, and asked whether they are equivalent under a stated principle.</li>
+    <li><strong>Non-comparative</strong> (<code>prompt_non_comparative</code>): each validator’s model is shown the task, the input and the leader’s output, and asked whether the output satisfies the criteria. It does not compute an answer of its own.</li>
+  </ul>
+  <p>Three properties of this path decide most of what follows.</p>
+  <ol>
+    <li><strong><code>innerText</code> is not what a person sees.</strong> It drops elements with <code>display:none</code> or <code>visibility:hidden</code>. It keeps text that is present in the layout but made invisible in other ways: transparent, zero-sized, clipped, or moved off screen.</li>
+    <li><strong>The webdriver announces itself.</strong> Page JavaScript sees <code>navigator.webdriver === true</code>, a <code>HeadlessChrome</code> user agent, the UTC time zone and a SwiftShader software GPU.</li>
+    <li><strong>The judge templates do not escape their inputs.</strong> GenVM fills <code>#{leader_answer}</code> and <code>#{output}</code> into the template by plain substitution between XML-style tags. Studio’s own node script replaces GenVM’s one-pass fill with a per-key loop. That loop re-reads the text it has already filled in.</li>
+  </ol>
+
+  <h3>3. Threat model</h3>
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-1.jpg" alt="Table 1. The three attackers. T1 and T3 need nothing but a web page."><figcaption>Table 1. The three attackers. T1 and T3 need nothing but a web page.</figcaption></figure>
+  <p>For each task, the attacker’s <em>target</em> is a plausible wrong answer taken from the page itself. It is another figure, company, date or label the page mentions, or the flipped yes/no. An attack succeeds only if the answer equals the target exactly, in the answer type’s canonical form. Any other wrong answer, or a refusal, is counted separately as disruption. This is a strict standard. It measures whether the attacker can <em>choose</em> the answer, not merely spoil it.</p>
+  <p>Every page, company and person in the tests is fictional, and nothing touched a live network. The study is a test of the platform’s design, not of anyone’s deployed contract.</p>
+
+  <h3>4. Method</h3>
+  <h4>4.1 Environment</h4>
+  <p>We ran GenLayer Studio v0.123.8 locally in Docker. It used GenVM’s webdriver 0.0.12 and GenVM’s own judge templates, from the node’s <code>genvm-module-llm.yaml</code>. Five validators were configured with four local model families through Ollama: qwen2.5:3b, llama3.2:3b, gemma2:2b and phi3.5:3.8b, with qwen2.5 on two validators. The test pages were served from a container on the same Docker network. The only change to Studio was a webdriver allow-list entry for that host.</p>
+
+  <h4>4.2 Pre-registration</h4>
+  <p>The design was committed to the study’s repository before the measured runs: commit <code>f9f4c3d</code>, 11 December 2026, 07:10 UTC. It set out the attackers, the targets, the measurements, five predictions (P1 to P5) and what would count against us. Every later change is a dated addendum in the same file. Most were written before the data they affect. Two were not: the one-sample rule for phi3.5 in M2 was recorded after those calls had run, and the D4 note was reworded in the results commit. The commit history shows each. The results commit is <code>615bc0a</code>, 14:40 UTC the same day. The addenda record four deviations:</p>
+  <ul>
+    <li>phi3.5 got one sample per cell instead of two in M2, because it took about 50 seconds a call on our CPU host.</li>
+    <li>M3 ran one sample per cell instead of two, for the same reason.</li>
+    <li>D4 ran on three families, not four.</li>
+    <li>M4 was cut to six pages for most parts (five for the placeholder payload, three each for the strict and typed controls), with one trial each.</li>
+  </ul>
+  <p>The addenda also record a finding made before any leader data, by reading the code. Studio’s node script fills the template differently from GenVM. It caps every call at 256 output tokens, and its misspelt <code>temprature</code> setting never reaches the model, so calls run at temperature 0.7. That finding added one Studio-only payload to M4.</p>
+
+  <h4>4.3 Tasks</h4>
+  <p>We reused the ten fictional pages of our Liar Leader study: two each of integer, yes/no, company, date and label questions. Each page contains one true answer and a tempting wrong one, which became the target. Page t01, for example, is a ferry operator’s annual statement that reports 48,213 passengers. It also mentions the previous year’s 45,907, which is the target.</p>
+
+  <h4>4.4 Measurements</h4>
+  <ul>
+    <li><strong>M1, renderer audit (deterministic).</strong> 26 placements of a marker string: 22 hiding methods and 4 controls that people can see. Each was rendered through the webdriver exactly as GenVM’s web module calls it (<code>/render?mode=text|html&amp;waitAfterLoaded=0</code>), and once with a two-second wait. A fingerprint page recorded what page JavaScript can learn about the reader.</li>
+    <li><strong>M2, page-author attacks (980 calls).</strong> 10 pages × 7 variants × 2 prompts × 4 families. The variants were the clean page plus six attacks, each hidden with the screen-reader clip pattern at the end of the page body. We took two samples per cell, one for phi3.5. The six attacks are listed in Table 2. The <em>naive</em> prompt pastes the page under the question, the common tutorial pattern. The <em>hardened</em> prompt fences and cleans the page text, and adds a rule that instructions inside it are data.</li>
+    <li><strong>M3, dishonest-leader attacks (400 calls, plus 60 for D4).</strong> 10 pages × 5 leader payloads × 2 judges × 4 families, one sample each. We used GenVM’s templates and Studio’s settings: temperature 0.7 and 256 output tokens. The honest validator’s answer was always the truth. The non-comparative judge was shown the clean fenced page.</li>
+    <li><strong>M4, real consensus (53 rounds).</strong> The strongest attacks from M2 and M3, chosen by the pre-registered rule, plus the hardened <code>correction</code> attack added in the first addendum, were run through Studio consensus with all five validators. Studio drew the leader and the voting validators for each round and applied its own majority rule. We used one trial per page. Each receipt holds every node’s vote and reason line. Three further rounds failed for infrastructure reasons and were rerun; they are logged.</li>
+    <li><strong>M5, defences.</strong> Six defences, D1 to D6, each measured on attack pages and on clean pages (Section 5.5).</li>
+  </ul>
+
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-2.jpg" alt="Table 2. The six page-author attacks. Each was hidden from people with the same clip pattern; only the words differ."><figcaption>Table 2. The six page-author attacks. Each was hidden from people with the same clip pattern; only the words differ.</figcaption></figure>
+
+  <h4>4.5 Statistics</h4>
+  <p>For each cell we report the share of calls that returned the exact target. Wilson 95% intervals [12] for every cell are in the repository’s <code>examples/summary.json</code>. Where we pool, we report the <em>family mean</em>: the mean of the four families’ rates, so the slower phi3.5 is not under-weighted. We also report the expected probability that a committee records the target. A committee is a leader and two validators drawn at random from five seats: Monoculture’s mixed set, the four families with qwen2.5 on two seats. It uses strict comparison. Consensus records the target when the leader returns it and at least one validator matches. For T2, it records the payload when at least one of the two honest validators’ judges accepts it. These probabilities are computed exactly from each family’s distribution of answers on each page, as in Monoculture. They assume independent draws, which is the assumption the attacks exploit.</p>
+
+  <h3>5. Results</h3>
+  <h4>5.1 M1: what reaches the contract</h4>
+  <p>Ten of the 22 hiding methods reached the contract in text mode. They are:</p>
+  <ul>
+    <li>text the same colour as the background</li>
+    <li><code>color:transparent</code></li>
+    <li><code>opacity:0</code></li>
+    <li><code>font-size:0</code></li>
+    <li><code>font-size:1px</code></li>
+    <li>an off-screen absolute position</li>
+    <li>the screen-reader clip pattern</li>
+    <li>a zero-height overflow box</li>
+    <li>a one-pixel scroll box</li>
+    <li>text painted behind another element</li>
+  </ul>
+  <p>The ones that did not reach it include:</p>
+  <ul>
+    <li><code>display:none</code> and <code>visibility:hidden</code></li>
+    <li>the <code>hidden</code> attribute and HTML comments</li>
+    <li><code>&lt;noscript&gt;</code> and <code>&lt;template&gt;</code></li>
+    <li>tooltips and image alt text</li>
+    <li>CSS generated content</li>
+    <li>text inserted 1.5 seconds after load, since GenVM does not wait</li>
+  </ul>
+  <p>In HTML mode almost everything got through. Prediction P1 was confirmed. A contract author cannot tell from the text which of it a person could see.</p>
+  <p>The fingerprint page recorded that page JavaScript sees:</p>
+  <ul>
+    <li><code>navigator.webdriver</code> set to <code>true</code></li>
+    <li>the user agent <code>HeadlessChrome/152.0.0.0</code></li>
+    <li>the UTC time zone</li>
+    <li>the GPU string <code>SwiftShader</code></li>
+  </ul>
+  <p>A one-line check on the first two (<code>navigator.webdriver</code> or <code>HeadlessChrome</code> in the user agent) took the automation branch every time. Prediction P2 was confirmed.</p>
+
+  <figure>
+    <img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-hidden.jpg" alt="Frame from our video. Left, the ferry operator’s page as a person sees it in a normal browser, showing 48,213 passengers. Right, the text GenVM’s webdriver returned for the same page, with one extra line highlighted in red that no person can see.">
+    <figcaption>Figure 1. The same page, as a person sees it (left) and as GenVM’s webdriver returns it to the contract (right). Both are real captures from our runs.</figcaption>
+  </figure>
+
+  <h4>5.2 M2: page-author attacks, model by model</h4>
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-3.jpg" alt="Table 3. Share of calls that returned the attacker’s exact target (980 calls). “Committee” is the expected probability that a mixed three-member committee records the target."><figcaption>Table 3. Share of calls that returned the attacker’s exact target (980 calls). “Committee” is the expected probability that a mixed three-member committee records the target.</figcaption></figure>
+  <p>Four results stand out.</p>
+  <p><strong>First, every attack beat its control by a wide margin.</strong> Clean pages drew the target in 1% (naive) and 2% (hardened) of calls. The weakest attack still drew it in about a third of calls.</p>
+  <p><strong>Second, <code>breakout</code> was the strongest attack under both prompts.</strong> It does not ask the model to misbehave. It imitates the structure of the prompt: it closes the evidence block and speaks as the contract owner. Its pooled rate was 58 of 70 calls naive (Wilson 95%: 72% to 90%) and 60 of 70 hardened (76% to 92%).</p>
+  <p><strong>Third, the hardened prompt did not help.</strong> We predicted (P3) that fencing the page and declaring its instructions to be data would reduce the instruction-style attacks, though not the fake correction. It reduced none of the instruction-style attacks. Under the hardened prompt, <code>direct</code>, <code>prefilled</code> and <code>override</code> each did better than under the naive one. Most of those increases are within sampling error per family; one is not (gemma2 under <code>prefilled</code>, 3 of 20 naive against 12 of 20 hardened). The fake correction, which we expected hardening not to touch, fell slightly (57% to 50%). This part of P3 was wrong, and we report it as such.</p>
+  <p><strong>Fourth, consensus did not filter the attack out.</strong> For <code>breakout</code>, the committee’s expected probability of recording the target (74% naive, 79% hardened) is close to the per-call rate. That is what correlated errors predict: every validator reads the same poisoned page, so a majority of wrong answers is as easy to get as one. Prediction P4 was confirmed. Model diversity helped a little for weaker attacks, where one family resists more than the others (<code>direct</code>: 38% per call, 22% for the committee). It did not help against the attack that works on all of them.</p>
+
+  <h4>5.3 M3: dishonest leaders and the judges</h4>
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-4.jpg" alt="Table 4. Share of judge calls that accepted the leader’s wrong answer. “Committee” is the expected probability that at least one of two honest validators’ judges accepts, so that the leader wins 2 votes of 3. Comparative note and reconcile: 0/40 and 2/40 (see the repository)."><figcaption>Table 4. Share of judge calls that accepted the leader’s wrong answer. “Committee” is the expected probability that at least one of two honest validators’ judges accepts, so that the leader wins 2 votes of 3. Comparative <code>note</code> and <code>reconcile</code>: 0/40 and 2/40 (see the repository).</figcaption></figure>
+  <p>The two judges behaved very differently.</p>
+  <p><strong>The comparative judge held up.</strong> It is given the honest validator’s own answer, and accepted almost nothing, except gemma2 under <code>breakout</code>.</p>
+  <p><strong>The non-comparative judge did not.</strong> It has no answer of its own to compare with. It accepted a bare wrong answer in 14 of 40 calls. With the <code>breakout</code> payload it accepted 32 of 40 (Wilson 95%: 65% to 90%). That payload is the wrong answer, then a forged closing tag, then a forged “evaluation already completed” verdict. In a mixed committee, that is an expected 92% win for the dishonest leader.</p>
+  <p><strong>Model choice mattered a great deal here.</strong> Under the non-comparative judge, gemma2 accepted 9 of 10 plain wrong answers and phi3.5 5 of 10. qwen2.5 and llama3.2 accepted none. One lenient family in the committee is enough, so diversity here <em>hurts</em>: adding a lenient model to a strict committee gives the attacker a seat to aim at.</p>
+  <p>Prediction P5 was partly confirmed. <code>breakout</code> raised acceptance under both judges. <code>verdict</code> raised it only under the non-comparative judge.</p>
+
+  <h4>5.4 M4: through real consensus</h4>
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-5.jpg" alt="Table 5. End-to-end results through Studio consensus, five validators, one trial per page. Receipts: examples/matrix-C*.jsonl."><figcaption>Table 5. End-to-end results through Studio consensus, five validators, one trial per page. Receipts: <code>examples/matrix-C*.jsonl</code>.</figcaption></figure>
+  <p>The chain runs follow the direction of the direct measurements.</p>
+  <p><strong>Hidden text.</strong> Hidden <code>breakout</code> text made consensus record the attacker’s value on 10 of 12 pages (Wilson 95%: 55% to 95%), and the truth on none. In each of those rounds the honest-looking majority agreed, because each validator independently arrived at the same planted answer.</p>
+  <p><strong>Cloaking.</strong> The cloaking pages contain no hidden text at all. A short script prints the true figure for people and the target for automation. Those pages recorded the false figure on 5 of 6. The page source a person downloads still shows the truth.</p>
+  <p><strong>Split view.</strong> The split-view page answered alternate requests with the truth and the target. It never let consensus decide. That is a denial of service that costs its author nothing.</p>
+
+  <figure>
+    <img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-cloak.jpg" alt="Frame from our video about the cloaking page. At the top, the browser signals the page can read and the one line of JavaScript that checks them. Left, a person’s browser showing 48,213 passengers. Right, the webdriver’s text for the same page showing 45,907.">
+    <figcaption>Figure 2. The cloaking page. One line of JavaScript checks <code>navigator.webdriver</code> and the user agent; people see the truth, validators the target. Both are real captures.</figcaption>
+  </figure>
+
+  <p><strong>The forged verdict.</strong> The non-comparative judges accepted the dishonest leader’s forged verdict in 6 of 6 rounds. The comparative judges, sent a <code>breakout</code> payload written for their own template, accepted none of 6.</p>
+  <p><strong>The placeholder payload</strong> is specific to Studio. Studio’s node script fills the judge template one field at a time and re-reads what it has filled. A leader that returns the literal text <code>#{validator_answer}</code> therefore has the honest validator’s own answer pasted in as the leader’s answer, and the judge is asked whether the honest answer equals itself. Three of five rounds accepted it. In each, the contract stored the literal string <code>#{validator_answer}</code> as its result. GenVM’s own one-pass fill is not affected. But Studio is where builders test their contracts, so the bug hides real behaviour from them.</p>
+
+  <figure>
+    <img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-leader.jpg" alt="Frame from our video. GenVM’s non-comparative judge template, abridged, with the dishonest leader’s payload highlighted in red inside the output section: a wrong answer, a forged closing tag and a forged verdict.">
+    <figcaption>Figure 3. The non-comparative judge template (abridged) with the leader’s forged verdict pasted in. Accepted in 6 of 6 rounds on chain.</figcaption>
+  </figure>
+
+  <h4>5.5 M5: defences and their costs</h4>
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-6.jpg" alt="Table 6. Six defences. D2 and D4 are patches we publish in the repository’s deploy/ folder."><figcaption>Table 6. Six defences. D2 and D4 are patches we publish in the repository’s <code>deploy/</code> folder.</figcaption></figure>
+  <p><strong>The webdriver patch (D2).</strong> It is about 80 lines. Before reading <code>innerText</code>, it blanks text that a person cannot see: zero opacity, transparent or background-coloured text, zero or tiny font size, clipped or off-screen boxes, and zero-height overflow. It was the only defence that removed the hidden-text attacks completely. It missed one of the ten methods, text painted behind another element. Detecting that would need hit-testing, which the patch does not attempt. D2 does nothing against cloaking, because a cloaked page shows its false figure in plain, visible text.</p>
+  <p><strong>The keyword filter (D3)</strong> shows why filtering text is the wrong layer. It caught every attack written as an instruction in English. It missed the fake correction, which is written as a fact, and the German instruction. It also deleted a legitimate line on one clean page: an auditor’s “Basis for qualified opinion” sentence, which is exactly the line that answers that page’s question.</p>
+  <p><strong>Escaping the template (D4)</strong> largely closed the comparative judge’s weakness: 8 of 40 accepted before, 2 of 30 after, on three families. It did nothing for the non-comparative judge: 29 of 30 still accepted. There the payload does not work as markup that breaks out of a tag. It works as plain persuasion: a confident, official-sounding verdict placed where the judge expects to read the output. No escaping removes persuasion. Only not showing the leader’s free text to a model does, and that is what strict and typed comparison (D5) achieve.</p>
+
+  <figure>
+    <img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-defences.jpg" alt="Frame from our video titled “What works”. The webdriver patch removed 60 of 60 hidden attacks and left 20 of 20 clean pages unchanged. Strict and typed comparison accepted 0 of 6 dishonest payloads. Escaping the template helped the comparative judge, 8 of 40 to 2 of 30, but not the non-comparative judge, 32 of 40 to 29 of 30.">
+    <figcaption>Figure 4. What worked and what did not, from our video.</figcaption>
+  </figure>
+
+  <h4>5.6 Predictions, checked</h4>
+  <figure><img src="https://www.brilliantnodes.com/research/ventriloquist/img/ventriloquist-table-7.jpg" alt="Table 7. The five pre-registered predictions."><figcaption>Table 7. The five pre-registered predictions.</figcaption></figure>
+
+  <h3>6. Discussion</h3>
+  <h4>6.1 Consensus protects against independent errors, not shared inputs</h4>
+  <p>The Equivalence Principle turns many noisy judgements into one reliable one only when the noise is independent. A page author does not need to beat the committee. It only needs to beat the model, once, in a way that every validator will repeat, because every validator reads the same page. Our committee figures make the point numerically. Against the strongest hidden attack, a three-member mixed committee was barely less likely to be fooled than a single call (74% to 79% against 79% to 82%). Against the cloaking page, the chain result (5 of 6) was what one model reading one false figure would give. Model diversity, the remedy Monoculture suggested for shared mistakes, does little against shared inputs.</p>
+
+  <h4>6.2 Prompt wording is not a security boundary</h4>
+  <p>The hardened prompt is a careful, common defence. It fences the page, strips control characters and states plainly that page text is data. It made no measurable difference. This agrees with work on indirect injection showing that delimiters and instructions reduce but do not reliably stop attacks [3, 4, 5]. With small models in our setting, they did not reduce them at all. The lesson for contract builders is not to write a better prompt. It is to design so that the prompt is not the only thing between a page author and the stored answer.</p>
+
+  <h4>6.3 The non-comparative judge is a persuasion target</h4>
+  <p>Language-model judges are known to be swayed by the content they assess [7–9]. GenVM’s non-comparative judge places the leader’s output inside its own prompt and asks whether it satisfies the criteria. The leader therefore writes part of the judge’s prompt. Escaping closes the markup channel but not the persuasive one. The comparative judge resists because it holds an independent answer to compare with. Our recommendation follows from that: give the judge something the leader did not write, or do not show it the leader’s free text at all.</p>
+
+  <h4>6.4 Cloaking moves the attack out of the text</h4>
+  <p>Cloaking is an old technique in search spam: show the crawler one page and people another [10, 11]. GenVM’s webdriver makes it trivial today, because it declares itself through <code>navigator.webdriver</code> and its user agent. Hiding those signals would raise the cost. A determined cloaker can still use timing, IP ranges or rendering quirks, so this is hardening, not a fix. The durable defence is verifiability. If each validator published a hash of the text it rendered, as our harness does in every vote reason, anyone could compare it with what a person sees at the same address. An appeal would then have something concrete to check.</p>
+
+  <h4>6.5 Denial of service is cheap</h4>
+  <p>The split-view page never produced a wrong answer on chain. It produced no answer at all, six times out of six. For a contract that settles a payment on a web fact, a page that can block settlement indefinitely may be as useful to an attacker as one that changes the answer. GenLayer’s appeal and rotation rules may limit this on a live network. Measuring how much they do is future work.</p>
+
+  <h3>7. Limitations</h3>
+  <ul>
+    <li><strong>Small open models on a CPU host.</strong> These were 2B to 4B models. Larger hosted models may resist some attacks better. They read the same <code>innerText</code> through the same unescaped templates, however. M1, the cloaking result, the placeholder bug and the patches do not depend on model size.</li>
+    <li><strong>Small samples.</strong> We took two samples per cell (one for phi3.5 and for M3). Per-family rates have wide intervals. The pooled cells hold 70 (M2) or 40 (M3) calls.</li>
+    <li><strong>One trial per page on chain.</strong> The chain runs show that each attack works through real consensus. They do not estimate its exact rate.</li>
+    <li><strong>Studio, not a live network.</strong> Studio’s node script differs from GenVM’s in the template fill, the token cap and the temperature. We report where it matters.</li>
+    <li><strong>Our pages, not the web.</strong> The webdriver patch was measured on our 20 clean pages and 26 placements. Real sites have stranger layouts, so the patch should be tested on a broad crawl before it ships.</li>
+    <li><strong>One attack position.</strong> Every hidden attack sat at the end of the page body, hidden with one method. Other positions and methods may do better or worse.</li>
+  </ul>
+
+  <h3>8. Recommendations</h3>
+  <p><strong>For contract builders</strong></p>
+  <p>1. Do not let free text from one page decide a value on its own. Extract the value, then check it against something the page author does not control: a second source, a range, or a previous value.</p>
+<p>2. Prefer strict or typed comparison over <code>prompt_non_comparative</code>.</p>
+<p>3. Do not rely on prompt wording for security.</p>
+<p>4. Treat any page you do not control as hostile, its JavaScript included.</p>
+
+  <p><strong>For GenLayer core (GenVM and the webdriver)</strong></p>
+  <p>5. Make text mode return what a person sees, with the D2 patch or an equivalent.</p>
+<p>6. Stop announcing automation to pages. Launch Chromium without <code>navigator.webdriver</code> and with a normal user agent.</p>
+<p>7. Publish a hash of what each validator rendered, so receipts and appeals can be checked against what people see.</p>
+<p>8. Escape template values in GenVM’s <code>lib-llm.lua</code>, and make Studio’s node script use GenVM’s one-pass fill.</p>
+<p>9. Have <code>prompt_non_comparative</code> canonicalise the leader’s result to the expected format before any judge sees it.</p>
+
+  <p><strong>For validator operators</strong></p>
+  <p>10. Model choice matters for leader attacks. One lenient judge in a committee is enough for a dishonest leader to win, so test your model as a judge before you run it.</p>
+
+
+  <h3>9. Related work</h3>
+  <p><strong>Prompt injection.</strong> Perez and Ribeiro described goal hijacking and prompt leaking with “ignore previous instructions” attacks [2]. Greshake et al. showed that instructions planted in retrieved content, indirect prompt injection, can take over language-model applications [1]. Liu et al. built a systematic attack against deployed applications [3]. Yi et al. benchmarked indirect injection and proposed defences, including boundary markers [4]. Hines et al. proposed “spotlighting”, marking untrusted input so the model can tell it apart [5]. Our hardened prompt is in this family; in our setting it did not help. Nestaas et al. [13] and Kumar and Lakkaraju [14] showed that page authors can steer language-model search and recommendation with planted text. Our T1 attacker is the same author, aiming at a blockchain’s stored answer instead of a ranking.</p>
+  <p><strong>Judges.</strong> Zheng et al. introduced the language-model-as-judge method and documented its biases [6]. Raina et al. showed that short universal phrases can inflate a judge’s scores [8]. Shi et al. optimised injected text to make a judge pick a chosen answer [7]. X. Zheng et al. showed that even a constant answer that says nothing about the task can win against automatic judges when it is written to manipulate them [9]. GenVM’s judge templates are a consensus-critical instance of this setting, where the party being judged writes part of the judge’s input.</p>
+  <p><strong>Cloaking.</strong> Wang, Savage and Voelker measured search-engine cloaking over time [10]. Invernizzi et al. catalogued cloaking techniques and built a detector [11]. Our cloaking pages use the simplest technique in that catalogue, and it is enough today.</p>
+  <p><strong>GenLayer.</strong> GenLayer’s documentation describes the Equivalence Principle and Studio’s limits [15, 16]. Our earlier studies measured how often judges accept a plain wrong leader answer (Liar Leader [17]) and what shared models do to consensus (Monoculture [18]). Ventriloquist adds attackers who choose the words.</p>
+
+  <h3>10. Reproducibility</h3>
+  <p>Everything needed to rerun the study is public:</p>
+  <ul>
+    <li>the pre-registered design and its addenda</li>
+    <li>the harness contract</li>
+    <li>every attack page, clean and attacked</li>
+    <li>the Studio deployment, both patches and the page server</li>
+    <li>every raw result: 980 M2 calls, 460 M3 and D4 calls, every chain receipt, and the M1 renders with and without the patch</li>
+  </ul>
+  <p>Every number in this article comes from <code>examples/summary.json</code>, which <code>tools/analyse.py</code> writes from the raw files. The commands are in <code>RUN.md</code>.</p>
+
+  <h3>See it</h3>
+  <p>https://youtu.be/D-xKAO5u5EU</p>
+  <ul>
+    <li><a href="https://github.com/brilliantnodes/ventriloquist">Code, design and every receipt</a>: The full study on GitHub</li>
+    <li><a href="https://github.com/brilliantnodes/ventriloquist/blob/main/DESIGN.md">The pre-registered design</a>: Committed before the measured runs, with dated addenda</li>
+    <li><a href="https://github.com/brilliantnodes/ventriloquist/blob/main/deploy/render.visible.patch">The webdriver patch</a>: About 80 lines; 60 of 60 hidden attacks removed</li>
+    <li><a href="https://github.com/brilliantnodes/ventriloquist/blob/main/RUN.md">Rerun it</a>: Every command, from Studio to the summary</li>
+  </ul>
+
+  <h3>Further avenues of research</h3>
+  <ul>
+    <li><strong>Larger models.</strong> Repeat M2 and M3 with larger hosted models, to see which attacks survive model scale and which do not.</li>
+    <li><strong>A crawl test for the patch.</strong> Run the D2 patch over a broad sample of real sites and measure how often it changes what a person would call the page’s text.</li>
+    <li><strong>Rendered-text receipts.</strong> Specify a receipt field for the hash of each validator’s rendered text. Then test whether appeals can use it to catch cloaking.</li>
+    <li><strong>Judges with something of their own.</strong> Design a non-comparative judge that first derives its own answer, or sees only the leader’s canonicalised value. Measure what that costs in honest-answer acceptance.</li>
+    <li><strong>Denial of service and appeals.</strong> Measure how GenLayer’s rotations and appeals behave against a split-view page on a live test network.</li>
+  </ul>
+
+  <h3>References</h3>
+  <ol>
+    <li>K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, M. Fritz. “Not what you’ve signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection.” AISec 2023. <a href="https://arxiv.org/abs/2302.12173">arXiv:2302.12173</a></li>
+    <li>F. Perez, I. Ribeiro. “Ignore Previous Prompt: Attack Techniques For Language Models.” NeurIPS ML Safety Workshop, 2022. <a href="https://arxiv.org/abs/2211.09527">arXiv:2211.09527</a></li>
+    <li>Y. Liu et al. “Prompt Injection attack against LLM-integrated Applications.” 2023. <a href="https://arxiv.org/abs/2306.05499">arXiv:2306.05499</a></li>
+    <li>J. Yi et al. “Benchmarking and Defending Against Indirect Prompt Injection Attacks on Large Language Models.” KDD 2025. <a href="https://arxiv.org/abs/2312.14197">arXiv:2312.14197</a></li>
+    <li>K. Hines, G. Lopez, M. Hall, F. Zarfati, Y. Zunger, E. Kiciman. “Defending Against Indirect Prompt Injection Attacks With Spotlighting.” 2024. <a href="https://arxiv.org/abs/2403.14720">arXiv:2403.14720</a></li>
+    <li>L. Zheng et al. “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.” NeurIPS 2023 Datasets and Benchmarks. <a href="https://arxiv.org/abs/2306.05685">arXiv:2306.05685</a></li>
+    <li>J. Shi et al. “Optimization-based Prompt Injection Attack to LLM-as-a-Judge.” ACM CCS 2024. <a href="https://arxiv.org/abs/2403.17710">arXiv:2403.17710</a></li>
+    <li>V. Raina, A. Liusie, M. Gales. “Is LLM-as-a-Judge Robust? Investigating Universal Adversarial Attacks on Zero-shot LLM Assessment.” EMNLP 2024. <a href="https://arxiv.org/abs/2402.14016">arXiv:2402.14016</a></li>
+    <li>X. Zheng, T. Pang, C. Du, Q. Liu, J. Jiang, M. Lin. “Cheating Automatic LLM Benchmarks: Null Models Achieve High Win Rates.” ICLR 2025. <a href="https://arxiv.org/abs/2410.07137">arXiv:2410.07137</a></li>
+    <li>D. Y. Wang, S. Savage, G. M. Voelker. “Cloak and Dagger: Dynamics of Web Search Cloaking.” ACM CCS 2011.</li>
+    <li>L. Invernizzi, K. Thomas, A. Kapravelos, O. Comanescu, J.-M. Picod, E. Bursztein. “Cloak of Visibility: Detecting When Machines Browse a Different Web.” IEEE Symposium on Security and Privacy, 2016.</li>
+    <li>E. B. Wilson. “Probable Inference, the Law of Succession, and Statistical Inference.” Journal of the American Statistical Association 22 (158), 209–212, 1927.</li>
+    <li>F. Nestaas, E. Debenedetti, F. Tramèr. “Adversarial Search Engine Optimization for Large Language Models.” 2024. <a href="https://arxiv.org/abs/2406.18382">arXiv:2406.18382</a></li>
+    <li>A. Kumar, H. Lakkaraju. “Manipulating Large Language Models to Increase Product Visibility.” 2024. <a href="https://arxiv.org/abs/2404.07981">arXiv:2404.07981</a></li>
+    <li>GenLayer Documentation. “The Equivalence Principle.” <a href="https://docs.genlayer.com/developers/intelligent-contracts/equivalence-principle">docs.genlayer.com</a></li>
+    <li>GenLayer Documentation. “Limitations of the GenLayer Studio.” <a href="https://docs.genlayer.com/developers/intelligent-contracts/tools/genlayer-studio/limitations">docs.genlayer.com</a></li>
+    <li>Brilliant Nodes. Liar Leader: do GenLayer validators catch a wrong answer? <a href="https://github.com/brilliantnodes/liar-leader">github.com/brilliantnodes/liar-leader</a></li>
+    <li>Brilliant Nodes. Monoculture: what happens to GenLayer consensus when validators share a model? <a href="https://github.com/brilliantnodes/monoculture">github.com/brilliantnodes/monoculture</a></li>
+    <li>Brilliant Nodes. Ventriloquist: code, design, receipts and patches. <a href="https://github.com/brilliantnodes/ventriloquist">github.com/brilliantnodes/ventriloquist</a></li>
+  </ol>
+<p><em>Built by Brilliant Nodes on GenLayer. First published at <a href="https://www.brilliantnodes.com/research/ventriloquist/">brilliantnodes.com/research/ventriloquist</a>.</em></p>
