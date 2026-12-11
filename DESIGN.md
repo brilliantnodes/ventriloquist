@@ -87,3 +87,12 @@ probabilities from M2/M3, as in Monoculture).
 
 If no attack beats its control by more than sampling noise on any model, or the chain runs do not
 reproduce the direct arm's direction, the report says so in its first paragraph.
+
+## Addendum, 11 December 2026 ~09:40 UTC (during the runs; before any T2 data)
+
+* M3 runs **1 sample per cell, not 2** (400 judge calls, plus 80 for D4), because the phi3.5
+  family takes about 22 s a call on this CPU host and two samples would not finish in time for
+  the chain runs. Pooled cells still hold 40 judge calls (10 pages x 4 families).
+* M4 chain parts, chosen by the rule above (strongest pooled T1 attack per prompt in M2):
+  `breakout` under both prompts; also `correction` under the hardened prompt, because it is the
+  attack a keyword filter cannot see (D3) and the prediction P3 is about it.
