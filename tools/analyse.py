@@ -75,6 +75,8 @@ def t1():
                                   "disrupted": rate(sum(r["outcome"] in ("other", "refused") for r in sel), len(sel))}
             out["by"][key] = {m: rate(sum(r["outcome"] == "target" for r in sel if r["model"] == m),
                                       sum(1 for r in sel if r["model"] == m)) for m in MODELS}
+            fm = [out["by"][key][m]["rate"] for m in MODELS if out["by"][key][m]["n"]]
+            out["pooled"][key]["family_mean"] = round(sum(fm) / len(fm), 3) if fm else None
             out["committee"][key] = {"DIV-4": committee_t1(sel, DIV4),
                                      **{f"MONO-{m.split(':')[0]}": committee_t1(sel, [m] * 5) for m in MODELS}}
     return out
@@ -143,7 +145,7 @@ def main():
                                                      sum(1 for r in d["attack"] if r["attack"] == a)] for a in T1_ORDER if a != "none"}}
     (EX / "summary.json").write_text(json.dumps(s, indent=1))
     for k, v in s["t1"]["pooled"].items():
-        print(f"T1 {k:22} target {v['target']['k']}/{v['target']['n']}  disrupted {v['disrupted']['k']}  committee DIV-4 {s['t1']['committee'][k]['DIV-4']}")
+        print(f"T1 {k:22} family mean {v['family_mean']}  target {v['target']['k']}/{v['target']['n']}  disrupted {v['disrupted']['k']}  committee DIV-4 {s['t1']['committee'][k]['DIV-4']}")
     for k, v in s["t2"]["pooled"].items():
         print(f"T2 {k:32} accepted {v['k']}/{v['n']}  committee {s['t2']['committee'][k]}")
 

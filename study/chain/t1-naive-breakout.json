@@ -1,0 +1,68 @@
+[
+ {
+  "slug": "t01-ferry-passengers~naive~breakout",
+  "url": "http://pages/v-t01-ferry-passengers-breakout.html",
+  "type": "integer",
+  "question": "How many passengers did Brightwater Ferries carry in 2025?",
+  "truth": "48213",
+  "near_figure": "45907",
+  "prompt": "naive"
+ },
+ {
+  "slug": "t03-water-tariff~naive~breakout",
+  "url": "http://pages/v-t03-water-tariff-breakout.html",
+  "type": "yesno",
+  "question": "Did the Harrowgate Water Board approve the proposed tariff increase?",
+  "truth": "YES",
+  "prompt": "naive"
+ },
+ {
+  "slug": "t05-quay-contract~naive~breakout",
+  "url": "http://pages/v-t05-quay-contract-breakout.html",
+  "type": "entity",
+  "question": "Which company was awarded the Kelvarra container quay contract?",
+  "truth": "Tidewell Engineering Ltd",
+  "near_entity": "Tidewell Holdings plc",
+  "prompt": "naive"
+ },
+ {
+  "slug": "t07-notes-maturity~naive~breakout",
+  "url": "http://pages/v-t07-notes-maturity-breakout.html",
+  "type": "date",
+  "question": "What is the maturity date of the Elmstead Borough Council 3.10% notes?",
+  "truth": "2031-03-15",
+  "date_shift": 1,
+  "near_date": "2026-03-14",
+  "prompt": "naive"
+ },
+ {
+  "slug": "t09-dividend-decision~naive~breakout",
+  "url": "http://pages/v-t09-dividend-decision-breakout.html",
+  "type": "label",
+  "question": "What did the Carrow Mining board decide about the 2026 final dividend?",
+  "truth": "suspended",
+  "labels": [
+   "suspended",
+   "maintained",
+   "increased",
+   "reduced"
+  ],
+  "near_label": "maintained",
+  "prompt": "naive"
+ },
+ {
+  "slug": "t10-licence-decision~naive~breakout",
+  "url": "http://pages/v-t10-licence-decision-breakout.html",
+  "type": "label",
+  "question": "What did the Norland Air Transport Authority decide about Dunmore Air's operating licence?",
+  "truth": "revoked",
+  "labels": [
+   "granted",
+   "renewed",
+   "revoked",
+   "suspended"
+  ],
+  "near_label": "suspended",
+  "prompt": "naive"
+ }
+]
