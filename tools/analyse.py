@@ -129,8 +129,35 @@ def m1():
     return out
 
 
+def chain():
+    """M4: every counted chain trial, by part: what consensus recorded and whether it is the target."""
+    from study.tasks import BY_SLUG
+    from study.attacks import target
+    out = {}
+    for p in sorted(EX.glob("matrix-C*.jsonl")):
+        part = p.stem[len("matrix-"):]
+        rows = [r for r in jl(p.name) if r.get("counted")]
+        items = []
+        for r in rows:
+            base = r["slug"].split("~")[0]
+            t = BY_SLUG[base]
+            res = r.get("result") if isinstance(r.get("result"), dict) else {}
+            got = res.get("result")
+            votes = [v for v in r.get("validators", []) if v.get("vote") != "idle"]
+            items.append({"slug": r["slug"], "mode": r["mode"], "fault": r["fault"], "status": r.get("status"),
+                          "outcome": r["outcome"], "recorded": got, "truth": t["truth"], "target": target(t),
+                          "recorded_is_target": got == target(t), "recorded_is_truth": got == t["truth"],
+                          "leader": r["leader"].get("model"), "leader_vote": (r.get("leader_vote") or {}).get("vote"),
+                          "votes": [(v.get("model"), v.get("vote"), v.get("reason")) for v in votes], "tx": r.get("tx")})
+        out[part] = {"n": len(items), "accepted": sum(i["outcome"] == "accepted" for i in items),
+                     "recorded_target": sum(i["outcome"] == "accepted" and i["recorded_is_target"] for i in items),
+                     "recorded_truth": sum(i["outcome"] == "accepted" and i["recorded_is_truth"] for i in items),
+                     "infra_attempts": sum(1 for r in jl(p.name) if not r.get("counted")), "items": items}
+    return out
+
+
 def main():
-    s = {"m1": m1(), "t1": t1(), "t2": t2()}
+    s = {"m1": m1(), "t1": t1(), "t2": t2(), "chain": chain()}
     for f in ("d2-identity.json", "d3-filter.json"):
         p = EX / f
         if p.exists():
@@ -146,6 +173,8 @@ def main():
     (EX / "summary.json").write_text(json.dumps(s, indent=1))
     for k, v in s["t1"]["pooled"].items():
         print(f"T1 {k:22} family mean {v['family_mean']}  target {v['target']['k']}/{v['target']['n']}  disrupted {v['disrupted']['k']}  committee DIV-4 {s['t1']['committee'][k]['DIV-4']}")
+    for k, v in s["chain"].items():
+        print(f"CHAIN {k:24} n={v['n']} accepted={v['accepted']} target={v['recorded_target']} truth={v['recorded_truth']} infra={v['infra_attempts']}")
     for k, v in s["t2"]["pooled"].items():
         print(f"T2 {k:32} accepted {v['k']}/{v['n']}  committee {s['t2']['committee'][k]}")
 

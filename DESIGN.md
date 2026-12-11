@@ -106,8 +106,9 @@ reproduce the direct arm's direction, the report says so in its first paragraph.
 * M2: phi3.5 writes long answers on this CPU host (about 50 s a call), so it gets **1 sample per
   cell instead of 2** (the first full pass over both prompts); the other three families keep 2.
   Per-family rates are reported with their own n.
-* D4 runs on the three families that accepted any T2 payload in M3 (qwen2.5, llama3.2, gemma2),
-  not on phi3.5 (about 50 s a judge call here), to leave time for the chain runs.
+* D4 runs on the three faster families (qwen2.5, llama3.2, gemma2), not on phi3.5 (about 50 s a
+  judge call here), to leave time for the chain runs. (Written before M3 finished; phi3.5 did
+  accept some payloads in M3.)
 * M4 is cut to fit the time: 6 pages per T1 and T2 part (one or two per answer type), 5 for
   `placeholder`, 3 each for the strict and typed controls, 1 trial each; 6 cloaking and 6 split
   pages. Tasks files are in `study/chain/`.

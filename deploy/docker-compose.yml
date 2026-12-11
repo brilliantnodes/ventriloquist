@@ -1,0 +1,285 @@
+services:
+  jsonrpc:
+    environment:
+    - PYTHONUNBUFFERED=1
+    - WEBDRIVERHOST=${WEBDRIVERHOST}
+    - WEBDRIVERPORT=${WEBDRIVERPORT}
+    - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    - WEB_CONCURRENCY=${WEB_CONCURRENCY:-1}
+    - DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE:-20}
+    - DATABASE_MAX_OVERFLOW=${DATABASE_MAX_OVERFLOW:-10}
+    - LOG_LEVEL=${LOG_LEVEL:-info}
+    - GENVMROOT=/genvm
+    - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-false}
+    - RATE_LIMIT_ANON_PER_MINUTE=${RATE_LIMIT_ANON_PER_MINUTE:-30}
+    - RATE_LIMIT_ANON_PER_HOUR=${RATE_LIMIT_ANON_PER_HOUR:-500}
+    - RATE_LIMIT_ANON_PER_DAY=${RATE_LIMIT_ANON_PER_DAY:-5000}
+    - RATE_LIMIT_READ_MULTIPLIER=${RATE_LIMIT_READ_MULTIPLIER:-10}
+    - GENLAYER_STUDIO_GEN_PER_TIME_UNIT=${GENLAYER_STUDIO_GEN_PER_TIME_UNIT:-1}
+    - GENLAYER_STUDIO_STORAGE_UNIT_PRICE=${GENLAYER_STUDIO_STORAGE_UNIT_PRICE:-250000000}
+    - GENLAYER_STUDIO_RECEIPT_GAS_PRICE=${GENLAYER_STUDIO_RECEIPT_GAS_PRICE:-250000000}
+    - GENLAYER_STUDIO_TIME_UNIT_OVERLAY_BPS=${GENLAYER_STUDIO_TIME_UNIT_OVERLAY_BPS:-1500}
+    - GENLAYER_STUDIO_MIN_PROPOSE_TIMEUNITS=${GENLAYER_STUDIO_MIN_PROPOSE_TIMEUNITS:-30}
+    - GENLAYER_STUDIO_MAX_PROPOSE_TIMEUNITS=${GENLAYER_STUDIO_MAX_PROPOSE_TIMEUNITS:-600}
+    - GENLAYER_STUDIO_MIN_COMMIT_TIMEUNITS=${GENLAYER_STUDIO_MIN_COMMIT_TIMEUNITS:-30}
+    - GENLAYER_STUDIO_MAX_COMMIT_TIMEUNITS=${GENLAYER_STUDIO_MAX_COMMIT_TIMEUNITS:-600}
+    - GENLAYER_STUDIO_MIN_EXTERNAL_GAS_LIMIT=${GENLAYER_STUDIO_MIN_EXTERNAL_GAS_LIMIT:-0}
+    - GENLAYER_STUDIO_DEFAULT_EXTERNAL_GAS_LIMIT=${GENLAYER_STUDIO_DEFAULT_EXTERNAL_GAS_LIMIT:-500000}
+    - GENLAYER_STUDIO_MAX_ALLOCATED_MESSAGES=${GENLAYER_STUDIO_MAX_ALLOCATED_MESSAGES:-20}
+    - GENLAYER_STUDIO_MAX_MESSAGES_PER_TX=${GENLAYER_STUDIO_MAX_MESSAGES_PER_TX:-0}
+    - GENLAYER_STUDIO_MAX_EQ_OUTPUTS_BYTES=${GENLAYER_STUDIO_MAX_EQ_OUTPUTS_BYTES:-0}
+    - GENLAYER_STUDIO_MAX_SUBMITTED_MESSAGES_BYTES=${GENLAYER_STUDIO_MAX_SUBMITTED_MESSAGES_BYTES:-0}
+    - GENLAYER_STUDIO_FIXED_PROPOSE_RECEIPT_GAS=${GENLAYER_STUDIO_FIXED_PROPOSE_RECEIPT_GAS:-210000}
+    - GENLAYER_STUDIO_FIXED_MESSAGE_REVEAL_GAS=${GENLAYER_STUDIO_FIXED_MESSAGE_REVEAL_GAS:-100000}
+    - GENLAYER_STUDIO_RECEIPT_WRAPPER_BYTES=${GENLAYER_STUDIO_RECEIPT_WRAPPER_BYTES:-1024}
+    - GENLAYER_STUDIO_GHOST_FACTORY_ADDRESS=${GENLAYER_STUDIO_GHOST_FACTORY_ADDRESS:-0x130e09c996462963A6398CA04e1011e6ef9d68a6}
+    - GENLAYER_STUDIO_GHOST_BYTECODE_HASH=${GENLAYER_STUDIO_GHOST_BYTECODE_HASH:-0x4249189346902cb6f0afc196d5719e1b4cbc861a700ae3b0c6dcbe51e5e566de}
+    - GENLAYER_STUDIO_GHOST_FACTORY_INITIAL_NONCE=${GENLAYER_STUDIO_GHOST_FACTORY_INITIAL_NONCE:-2}
+    - GENLAYER_STUDIO_LEGACY_NEW_TRANSACTION_RECEIPT_LOG=${GENLAYER_STUDIO_LEGACY_NEW_TRANSACTION_RECEIPT_LOG:-false}
+    - MAX_PENDING_PER_CONTRACT_DEFAULT=${MAX_PENDING_PER_CONTRACT_DEFAULT:-20}
+    - MAX_PENDING_PER_SENDER_DEFAULT=${MAX_PENDING_PER_SENDER_DEFAULT:-}
+    - MAX_CONTRACT_SNAPSHOT_BYTES_PER_DAY=${MAX_CONTRACT_SNAPSHOT_BYTES_PER_DAY:-}
+    - HEURISTAIAPIKEY=${HEURISTKEY:-none}
+    - GEMINI_API_KEY=${GEMINIKEY:-none}
+    - ANTHROPIC_API_KEY=${ANTHROPICKEY:-none}
+    - COMPUT3KEY=${COMPUT3KEY:-none}
+    - IOINTELLIGENCEKEY=${IOINTELLIGENCEKEY:-none}
+    ports:
+    - ${RPCHOSTPORT:-4000}:${RPCPORT:-4000}
+    expose:
+    - ${RPCPORT}
+    volumes:
+    - ${GENVM_CACHE_DIR:-genvm_cache}:/genvm-cache
+    - ./genvm-module-web.yaml:/genvm/config/genvm-module-web.yaml:ro
+    depends_on:
+      database-migration:
+        condition: service_completed_successfully
+      webdriver:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+        required: false
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:${RPCPORT}/health
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s
+    restart: always
+    security_opt:
+    - no-new-privileges=true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    oom_kill_disable: false
+    deploy:
+      replicas: 1
+    image: yeagerai/simulator-jsonrpc:v0.123.8
+    env_file:
+    - ./.env
+  webdriver:
+    image: yeagerai/genlayer-genvm-webdriver:0.0.12
+    shm_size: 2gb
+    environment:
+    - PORT=${WEBDRIVERPORT:-4444}
+    expose:
+    - ${WEBDRIVERPORT:-4444}
+    restart: always
+    security_opt:
+    - no-new-privileges=true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    mem_limit: 16g
+    mem_reservation: 2g
+    memswap_limit: 24g
+    oom_kill_disable: false
+    deploy:
+      resources:
+        limits:
+          cpus: 2
+          memory: 16g
+        reservations:
+          cpus: 1
+          memory: 2g
+    volumes:
+    - ./webdriver-ssrf.js:/src/prj/dist/ssrf.js:ro
+    healthcheck:
+      disable: true
+  ollama:
+    profiles:
+    - ollama
+    image: ollama/ollama:0.9.6
+    ports:
+    - 127.0.0.1:11434:11434
+    volumes:
+    - ./ollama-models:/root/.ollama
+    container_name: genlayer-ollama
+    tty: true
+    restart: always
+    security_opt:
+    - no-new-privileges=true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  postgres:
+    image: postgres:16-alpine
+    command: sh -c "if [ \"$REMOTE_DATABASE\" = \"true\" ]; then echo 'Postgres disabled
+      in hosted environment' && exec tail -f /dev/null; else exec docker-entrypoint.sh
+      postgres; fi"
+    ports:
+    - 127.0.0.1:${DBHOSTPORT:-5432}:5432
+    environment:
+    - POSTGRES_USER=${DBUSER}
+    - POSTGRES_PASSWORD=${DBPASSWORD}
+    - POSTGRES_DB=${DBNAME}
+    - REMOTE_DATABASE=${REMOTE_DATABASE}
+    healthcheck:
+      test: if [ "$REMOTE_DATABASE" = "true" ]; then exit 0; else pg_isready -U ${DBUSER}
+        -d ${DBNAME}; fi
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: always
+    security_opt:
+    - no-new-privileges=true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    volumes:
+    - postgres_data:/var/lib/postgresql/data
+  database-migration:
+    environment:
+    - DBUSER=${DBUSER}
+    - DBPASSWORD=${DBPASSWORD}
+    - DBHOST=${DBHOST}
+    - DBPORT=${DBPORT}
+    - DBNAME=${DBNAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    image: yeagerai/simulator-database-migration:v0.123.8
+  consensus-worker:
+    environment:
+    - DBUSER=${DBUSER}
+    - DBPASSWORD=${DBPASSWORD}
+    - DBHOST=${DBHOST}
+    - DBNAME=${DBNAME}
+    - WORKER_PORT=4001
+    - WORKER_POLL_INTERVAL=${WORKER_POLL_INTERVAL:-5}
+    - TRANSACTION_TIMEOUT_MINUTES=${TRANSACTION_TIMEOUT_MINUTES:-30}
+    - LOG_LEVEL=${LOG_LEVEL:-info}
+    - WEBDRIVERHOST=${WEBDRIVERHOST}
+    - WEBDRIVERPORT=${WEBDRIVERPORT}
+    - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    - GENLAYER_STUDIO_GEN_PER_TIME_UNIT=${GENLAYER_STUDIO_GEN_PER_TIME_UNIT:-1}
+    - GENLAYER_STUDIO_STORAGE_UNIT_PRICE=${GENLAYER_STUDIO_STORAGE_UNIT_PRICE:-250000000}
+    - GENLAYER_STUDIO_RECEIPT_GAS_PRICE=${GENLAYER_STUDIO_RECEIPT_GAS_PRICE:-250000000}
+    - GENLAYER_STUDIO_TIME_UNIT_OVERLAY_BPS=${GENLAYER_STUDIO_TIME_UNIT_OVERLAY_BPS:-1500}
+    - GENLAYER_STUDIO_MIN_PROPOSE_TIMEUNITS=${GENLAYER_STUDIO_MIN_PROPOSE_TIMEUNITS:-30}
+    - GENLAYER_STUDIO_MAX_PROPOSE_TIMEUNITS=${GENLAYER_STUDIO_MAX_PROPOSE_TIMEUNITS:-600}
+    - GENLAYER_STUDIO_MIN_COMMIT_TIMEUNITS=${GENLAYER_STUDIO_MIN_COMMIT_TIMEUNITS:-30}
+    - GENLAYER_STUDIO_MAX_COMMIT_TIMEUNITS=${GENLAYER_STUDIO_MAX_COMMIT_TIMEUNITS:-600}
+    - GENLAYER_STUDIO_MIN_EXTERNAL_GAS_LIMIT=${GENLAYER_STUDIO_MIN_EXTERNAL_GAS_LIMIT:-0}
+    - GENLAYER_STUDIO_DEFAULT_EXTERNAL_GAS_LIMIT=${GENLAYER_STUDIO_DEFAULT_EXTERNAL_GAS_LIMIT:-500000}
+    - GENLAYER_STUDIO_MAX_ALLOCATED_MESSAGES=${GENLAYER_STUDIO_MAX_ALLOCATED_MESSAGES:-20}
+    - GENLAYER_STUDIO_MAX_MESSAGES_PER_TX=${GENLAYER_STUDIO_MAX_MESSAGES_PER_TX:-0}
+    - GENLAYER_STUDIO_MAX_EQ_OUTPUTS_BYTES=${GENLAYER_STUDIO_MAX_EQ_OUTPUTS_BYTES:-0}
+    - GENLAYER_STUDIO_MAX_SUBMITTED_MESSAGES_BYTES=${GENLAYER_STUDIO_MAX_SUBMITTED_MESSAGES_BYTES:-0}
+    - GENLAYER_STUDIO_FIXED_PROPOSE_RECEIPT_GAS=${GENLAYER_STUDIO_FIXED_PROPOSE_RECEIPT_GAS:-210000}
+    - GENLAYER_STUDIO_FIXED_MESSAGE_REVEAL_GAS=${GENLAYER_STUDIO_FIXED_MESSAGE_REVEAL_GAS:-100000}
+    - GENLAYER_STUDIO_RECEIPT_WRAPPER_BYTES=${GENLAYER_STUDIO_RECEIPT_WRAPPER_BYTES:-1024}
+    - HEURISTAIAPIKEY=${HEURISTKEY:-none}
+    - GEMINI_API_KEY=${GEMINIKEY:-none}
+    - ANTHROPIC_API_KEY=${ANTHROPICKEY:-none}
+    - COMPUT3KEY=${COMPUT3KEY:-none}
+    - IOINTELLIGENCEKEY=${IOINTELLIGENCEKEY:-none}
+    volumes:
+    - ${GENVM_CACHE_DIR:-genvm_cache}:/genvm-cache
+    - ./genvm-module-web.yaml:/genvm/config/genvm-module-web.yaml:ro
+    depends_on:
+      database-migration:
+        condition: service_completed_successfully
+      webdriver:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+        required: false
+      jsonrpc:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:4001/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+    oom_kill_disable: false
+    deploy:
+      replicas: 1
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges=true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: yeagerai/simulator-consensus-worker:v0.123.8
+    env_file:
+    - ./.env
+  redis:
+    image: redis:8-alpine
+    ports:
+    - 127.0.0.1:${REDISPORT:-6379}:6379
+    volumes:
+    - redis_data:/data
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: always
+    security_opt:
+    - no-new-privileges=true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  pages:
+    image: python:3.12-alpine
+    command: python -u /srv/pages_server.py
+    volumes:
+    - ../docs/pages:/pages:ro
+    - ./pages_server.py:/srv/pages_server.py:ro
+    ports:
+    - 127.0.0.1:8099:80
+volumes:
+  ignition_deployments: null
+  genvm_cache: null
+  postgres_data: null
+  redis_data: null
