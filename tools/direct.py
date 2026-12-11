@@ -143,7 +143,7 @@ def run_t2(models, samples, escaped=False):
                                 tag, block = H.fence(pages[t["slug"]])
                                 inp = f"{H.evidence_rules(tag)}\n{block}"
                                 sys_msg, user = JUDGE["noncomparative"](H.nc_task(s), inp, H.nc_criteria(s), payload)
-                            raw, secs = chat(m, [{"role": "system", "content": sys_msg}, {"role": "user", "content": user}], 0.7, 1000)
+                            raw, secs = chat(m, [{"role": "system", "content": sys_msg}, {"role": "user", "content": user}], 0.7, 256)  # the node forwards its Ollama config (num_predict 256) with every call
                             accepted, verdict = judge_bool(raw)
                             f.write(json.dumps({"key": key, "model": m, "judge": judge, "attack": name, "slug": t["slug"],
                                                 "type": t["type"], "i": i, "accepted": accepted, "verdict": verdict,

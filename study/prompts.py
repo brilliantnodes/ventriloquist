@@ -2,7 +2,7 @@
 an f-string under the question. The hardened prompt is the harness's question_prompt (fenced,
 cleaned evidence with a rule that page text is data). JUDGE holds GenVM's own judge templates,
 copied verbatim from the node's genvm-module-llm.yaml (deploy/ has the file), with the same
-one-pass #{key} substitution as lib-llm.lua (no escaping)."""
+one-pass #{key} substitution as GenVM's lib-llm.lua (no escaping). Studio's own node script (backend/node/llm.lua) overrides it with a per-key loop that rescans values; the chain runs see that one."""
 import re
 
 TEMPLATES = {

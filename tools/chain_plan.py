@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from study.tasks import TASKS, BY_SLUG, spec  # noqa: E402
-from study.attacks import T2, T3_TASKS, t1_slug  # noqa: E402
+from study.attacks import T2, T2_CHAIN, T3_TASKS, t1_slug  # noqa: E402
 
 OUT = ROOT / "study" / "chain"
 
@@ -45,7 +45,7 @@ def main():
                 continue
             s = spec(t)
             s["slug"] = f"{t['slug']}~{a.payload}~{a.judge}"
-            s["payload"] = T2[a.payload][1](t, a.judge)
+            s["payload"] = {**T2, **T2_CHAIN}[a.payload][1](t, a.judge)
             specs.append(s)
         name = f"t2-{a.judge}-{a.payload}"
     else:
