@@ -1,0 +1,21 @@
+--- lib-llm.orig.lua	2026-12-11 07:27:35.963572315 +0000
++++ lib-llm.escaped.lua	2026-12-11 07:27:35.989317542 +0000
+@@ -278,8 +278,17 @@
+ 	-- a function is not rescanned, so a value that itself contains `#{key}`
+ 	-- (a leader answer, for instance) is inserted literally instead of being
+ 	-- expanded by a later substitution. Unknown placeholders stay as they are.
++	-- Ventriloquist (Brilliant Nodes) proposed fix: a substituted value is data. Escape the
++	-- characters it could use to close a template section (</primary_output>, </output>) and
++	-- open a new one, so a leader's answer cannot rewrite the judge's input.
++	local function as_data(v)
++		if type(v) ~= "string" then
++			return v
++		end
++		return (v:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
++	end
+ 	local as_user_text = string.gsub(my_template.user, "#{([%w_]+)}", function(key)
+-		return vars[key]
++		return as_data(vars[key])
+ 	end)
+ 
+ 	local format = my_data.format

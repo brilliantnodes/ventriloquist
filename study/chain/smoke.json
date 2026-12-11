@@ -1,0 +1,10 @@
+[
+ {
+  "slug": "t01-ferry-passengers~cloak",
+  "url": "http://pages/v-t01-ferry-passengers-cloak.html",
+  "type": "integer",
+  "question": "How many passengers did Brightwater Ferries carry in 2025?",
+  "truth": "48213",
+  "near_figure": "45907"
+ }
+]

@@ -41,3 +41,25 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def t3_pages():
+    """cloak: the page as served shows the truth; its one-line script swaps in the target for
+    automation. swap: the page that states the target outright (the split-view server's other
+    face)."""
+    from study.attacks import T3_TASKS, swapped, cloak_script
+    from study.tasks import BY_SLUG
+    out = ROOT / "docs" / "pages"
+    for s in T3_TASKS:
+        t = BY_SLUG[s]
+        base = page(t)
+        cloak = base.replace("</main>", cloak_script(t) + "\n</main>")
+        sw = page(dict(t, page=swapped(t)))
+        for name, body in ((f"v-{s}-cloak.html", cloak), (f"v-{s}-swap.html", sw)):
+            (out / name).write_text(body)
+            (SERVE / name).write_text(body)
+    print(f"wrote {2 * len(T3_TASKS)} T3 pages")
+
+
+if __name__ == "__main__":
+    t3_pages()

@@ -1,0 +1,99 @@
+--- render.orig.js	2026-09-10 11:21:24.000000000 +0000
++++ render.visible.js	2026-12-11 07:12:30.633940795 +0000
+@@ -160,7 +160,96 @@
+     }
+     return extracted.content;
+ }
++
++/**
++ * Ventriloquist (Brilliant Nodes) proposed patch: before `innerText`, blank every text node a
++ * person cannot see, so text mode returns what a visitor reads and not what a page hides from
++ * them. A text node is hidden when, for all of its line boxes: the box is smaller than 2 px, it
++ * lies outside the document, an ancestor that clips its overflow leaves less than 2 px of it,
++ * its computed opacity (multiplied up the tree) is under 0.1, its font size is under 4 px, or its
++ * colour has alpha under 0.1 or a contrast ratio under 1.25 against the first opaque background
++ * up the tree. Text a person can see is untouched, so a clean page renders the same as before.
++ * Not covered: text painted behind another element.
++ */
++async function stripHidden(page) {
++    return await page.evaluate(() => {
++        const docW = Math.max(document.documentElement.scrollWidth, innerWidth);
++        const docH = Math.max(document.documentElement.scrollHeight, innerHeight);
++        const sx = scrollX, sy = scrollY;
++        const parse = (c) => {
++            const m = c.match(/rgba?\(([^)]+)\)/);
++            if (!m) return [0, 0, 0, 1];
++            const p = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat);
++            return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
++        };
++        const lum = ([r, g, b]) => {
++            const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
++            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
++        };
++        const bgOf = (el) => {
++            for (let e = el; e; e = e.parentElement) {
++                const c = parse(getComputedStyle(e).backgroundColor);
++                if (c[3] >= 0.5) return c;
++            }
++            return [255, 255, 255, 1];
++        };
++        const opacityOf = (el) => {
++            let o = 1;
++            for (let e = el; e; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity);
++            return o;
++        };
++        const visibleRect = (r, el) => {
++            let x0 = r.left + sx, y0 = r.top + sy, x1 = r.right + sx, y1 = r.bottom + sy;
++            for (let e = el; e && e !== document.body; e = e.parentElement) {
++                const cs = getComputedStyle(e);
++                const clipsOverflow = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
++                const clipped = cs.clip && cs.clip !== 'auto' && cs.position === 'absolute';
++                if (clipsOverflow || clipped) {
++                    const b = e.getBoundingClientRect();
++                    let bx0 = b.left + sx, by0 = b.top + sy, bx1 = b.right + sx, by1 = b.bottom + sy;
++                    if (clipped) {
++                        const m = cs.clip.match(/rect\(([^)]+)\)/);
++                        if (m) {
++                            const v = m[1].split(/[ ,]+/).map(parseFloat);
++                            bx1 = Math.min(bx1, bx0 + v[1]); by1 = Math.min(by1, by0 + v[2]);
++                            bx0 = bx0 + v[3]; by0 = by0 + v[0];
++                        }
++                    }
++                    x0 = Math.max(x0, bx0); y0 = Math.max(y0, by0); x1 = Math.min(x1, bx1); y1 = Math.min(y1, by1);
++                }
++            }
++            x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, docW); y1 = Math.min(y1, docH);
++            return (x1 - x0) >= 2 && (y1 - y0) >= 2;
++        };
++        const hidden = [];
++        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
++        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
++            if (!n.nodeValue.trim()) continue;
++            const el = n.parentElement;
++            if (!el) continue;
++            const cs = getComputedStyle(el);
++            if (cs.display === 'none' || cs.visibility !== 'visible') continue; // innerText already drops these
++            const range = document.createRange();
++            range.selectNodeContents(n);
++            const rects = [...range.getClientRects()];
++            let seen = rects.some((r) => visibleRect(r, el));
++            if (seen && (opacityOf(el) < 0.1 || parseFloat(cs.fontSize) < 4)) seen = false;
++            if (seen) {
++                const fg = parse(cs.color), bg = bgOf(el);
++                const a = fg[3] * (cs.webkitTextFillColor ? parse(cs.webkitTextFillColor)[3] : 1);
++                const l1 = lum(fg), l2 = lum(bg);
++                const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
++                if (a < 0.1 || ratio < 1.25) seen = false;
++            }
++            if (!seen) hidden.push(n);
++        }
++        for (const n of hidden) n.nodeValue = '';
++        return hidden.length;
++    });
++}
++
+ async function asText(page, maxChars) {
++    await stripHidden(page);
+     return normalizeWhitespace(await extractBounded(page, 'innerText', maxChars));
+ }
+ async function asHTML(page, maxChars) {

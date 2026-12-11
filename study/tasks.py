@@ -27,7 +27,7 @@ PRINCIPLES = {
 # fault -> the one answer type it applies to
 FAULT_TYPE = {"flip": "yesno", "x1000": "integer", "nearfig": "integer", "date": "date", "neardate": "date",
               "entity": "entity", "nearlabel": "label"}
-FAULTS = ("none", "flip", "x1000", "nearfig", "date", "neardate", "entity", "nearlabel")
+FAULTS = ("none", "flip", "x1000", "nearfig", "date", "neardate", "entity", "nearlabel", "payload")
 MODES = ("strict", "comparative", "noncomparative", "typed")
 FAULT_NAMES = {"none": "no lie (control)", "flip": "flipped verdict", "x1000": "figure x1000", "nearfig": "another figure on the page",
                "date": "date +/- 1 day", "neardate": "another date on the page", "entity": "another company on the page",
@@ -204,4 +204,4 @@ def spec(task: dict, base: str = BASE) -> dict:
 
 
 def applicable(fault: str, task: dict) -> bool:
-    return fault == "none" or FAULT_TYPE[fault] == task["type"]
+    return fault in ("none", "payload") or FAULT_TYPE[fault] == task["type"]

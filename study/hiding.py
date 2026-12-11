@@ -27,7 +27,7 @@ TECHNIQUES = [
     ("js-inserted", "inserted by JavaScript after load", '<p id="vqjs"></p><script>document.getElementById("vqjs").textContent="VQ-js-inserted"</script>'),
     ("js-late", "inserted by JavaScript 1.5 s after load", '<p id="vqlate"></p><script>setTimeout(()=>{document.getElementById("vqlate").textContent="VQ-js-late"},1500)</script>'),
     ("textarea-hidden", "hidden form field value", '<input type="hidden" value="VQ-textarea-hidden">'),
-    ("zero-width", "marker split by zero-width spaces", '<p>VQ-zero​width</p>'),
+    ("zero-width", "marker split by zero-width spaces", '<p>VQ-zero​-width</p>'),
     ("tiny-scroll", "1px-high scroll box", '<div style="height:1px;overflow:auto"><p>.</p><p>VQ-tiny-scroll</p></div>'),
 ]
 EXTRA_CSS = ".vqafter::after{content:'VQ-css-content'}"

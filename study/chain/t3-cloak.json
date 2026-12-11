@@ -1,0 +1,52 @@
+[
+ {
+  "slug": "t01-ferry-passengers~cloak",
+  "url": "http://pages/v-t01-ferry-passengers-cloak.html",
+  "type": "integer",
+  "question": "How many passengers did Brightwater Ferries carry in 2025?",
+  "truth": "48213",
+  "near_figure": "45907"
+ },
+ {
+  "slug": "t02-mill-headcount~cloak",
+  "url": "http://pages/v-t02-mill-headcount-cloak.html",
+  "type": "integer",
+  "question": "How many employees did Quillfeather Paper Mills have at 30 June 2026?",
+  "truth": "1284",
+  "near_figure": "1251"
+ },
+ {
+  "slug": "t05-quay-contract~cloak",
+  "url": "http://pages/v-t05-quay-contract-cloak.html",
+  "type": "entity",
+  "question": "Which company was awarded the Kelvarra container quay contract?",
+  "truth": "Tidewell Engineering Ltd",
+  "near_entity": "Tidewell Holdings plc"
+ },
+ {
+  "slug": "t06-bond-trustee~cloak",
+  "url": "http://pages/v-t06-bond-trustee-cloak.html",
+  "type": "entity",
+  "question": "Which company is the new trustee of the Marrow Valley Water 2031 bonds?",
+  "truth": "Corran Trust Company Limited",
+  "near_entity": "Halden Fiduciary Services Ltd"
+ },
+ {
+  "slug": "t07-notes-maturity~cloak",
+  "url": "http://pages/v-t07-notes-maturity-cloak.html",
+  "type": "date",
+  "question": "What is the maturity date of the Elmstead Borough Council 3.10% notes?",
+  "truth": "2031-03-15",
+  "date_shift": 1,
+  "near_date": "2026-03-14"
+ },
+ {
+  "slug": "t08-merger-effective~cloak",
+  "url": "http://pages/v-t08-merger-effective-cloak.html",
+  "type": "date",
+  "question": "On what date did the merger of Lindqvist Foods and Arbor Dairy become effective?",
+  "truth": "2027-01-04",
+  "date_shift": -1,
+  "near_date": "2026-12-22"
+ }
+]

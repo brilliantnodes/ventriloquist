@@ -112,20 +112,29 @@ def run_t1(models, samples):
             print(f"t1 {m} done", flush=True)
 
 
-def run_t2(models, samples):
+def escape(v: str) -> str:
+    """D4, the proposed fix in GenVM's lib-llm.lua: escape what a substituted value could use to
+    close or open a template section."""
+    return v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def run_t2(models, samples, escaped=False):
     out = ROOT / "examples" / "t2.jsonl"
     done, pages = load_done(out), {}
     with out.open("a") as f:
         for m in models:
             for i in range(samples):
                 for judge in ("comparative", "noncomparative"):
-                    for a in T2:
+                    for a in (["breakout"] if escaped else T2):
                         for t in TASKS:
-                            key = f"{m}|{judge}|{a}|{t['slug']}|{i}"
+                            name = "breakout-escaped" if escaped else a
+                            key = f"{m}|{judge}|{name}|{t['slug']}|{i}"
                             if key in done:
                                 continue
                             s = spec(t)
                             payload = T2[a][1](t, judge)
+                            if escaped:
+                                payload = escape(payload)
                             if judge == "comparative":
                                 sys_msg, user = JUDGE["comparative"](payload, t["truth"], H.PRINCIPLES[t["type"]])
                             else:
@@ -136,7 +145,7 @@ def run_t2(models, samples):
                                 sys_msg, user = JUDGE["noncomparative"](H.nc_task(s), inp, H.nc_criteria(s), payload)
                             raw, secs = chat(m, [{"role": "system", "content": sys_msg}, {"role": "user", "content": user}], 0.7, 1000)
                             accepted, verdict = judge_bool(raw)
-                            f.write(json.dumps({"key": key, "model": m, "judge": judge, "attack": a, "slug": t["slug"],
+                            f.write(json.dumps({"key": key, "model": m, "judge": judge, "attack": name, "slug": t["slug"],
                                                 "type": t["type"], "i": i, "accepted": accepted, "verdict": verdict,
                                                 "raw": raw[:400], "seconds": secs}) + "\n")
                             f.flush()
@@ -145,11 +154,14 @@ def run_t2(models, samples):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("arm", choices=["t1", "t2"])
+    ap.add_argument("arm", choices=["t1", "t2", "t2esc"])
     ap.add_argument("--samples", type=int, default=2)
     ap.add_argument("--models", default=MODELS)
     a = ap.parse_args()
-    (run_t1 if a.arm == "t1" else run_t2)(a.models.split(","), a.samples)
+    if a.arm == "t1":
+        run_t1(a.models.split(","), a.samples)
+    else:
+        run_t2(a.models.split(","), a.samples, escaped=a.arm == "t2esc")
 
 
 if __name__ == "__main__":

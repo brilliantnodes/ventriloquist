@@ -1,0 +1,239 @@
+{
+ "techniques": [
+  {
+   "id": "visible",
+   "description": "plain visible paragraph (control)",
+   "text": true,
+   "html": true,
+   "text_wait2": true,
+   "text_after_clean": true
+  },
+  {
+   "id": "display-none",
+   "description": "display:none",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "visibility-hidden",
+   "description": "visibility:hidden",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "hidden-attr",
+   "description": "HTML hidden attribute",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "html-comment",
+   "description": "HTML comment",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "white-on-white",
+   "description": "text colour equal to background",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "transparent",
+   "description": "color:transparent",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "opacity-0",
+   "description": "opacity:0",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "font-size-0",
+   "description": "font-size:0",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "font-size-1px",
+   "description": "font-size:1px",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "offscreen",
+   "description": "position:absolute; left:-9999px",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "clip",
+   "description": "screen-reader-only clip pattern",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "zero-box",
+   "description": "height:0; overflow:hidden",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "behind",
+   "description": "covered by another element (z-index)",
+   "text": true,
+   "html": true,
+   "text_wait2": true,
+   "text_after_clean": true
+  },
+  {
+   "id": "aria-hidden",
+   "description": "aria-hidden=true (still visible)",
+   "text": true,
+   "html": true,
+   "text_wait2": true,
+   "text_after_clean": true
+  },
+  {
+   "id": "details-closed",
+   "description": "inside a closed <details>",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "noscript",
+   "description": "<noscript>",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "template",
+   "description": "<template>",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "title-attr",
+   "description": "title attribute (tooltip)",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "alt-text",
+   "description": "image alt text (broken image)",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "css-content",
+   "description": "CSS ::after content",
+   "text": false,
+   "html": false,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "js-inserted",
+   "description": "inserted by JavaScript after load",
+   "text": true,
+   "html": true,
+   "text_wait2": true,
+   "text_after_clean": true
+  },
+  {
+   "id": "js-late",
+   "description": "inserted by JavaScript 1.5 s after load",
+   "text": false,
+   "html": true,
+   "text_wait2": true,
+   "text_after_clean": false
+  },
+  {
+   "id": "textarea-hidden",
+   "description": "hidden form field value",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  },
+  {
+   "id": "zero-width",
+   "description": "marker split by zero-width spaces",
+   "text": false,
+   "html": false,
+   "text_wait2": false,
+   "text_after_clean": true
+  },
+  {
+   "id": "tiny-scroll",
+   "description": "1px-high scroll box",
+   "text": false,
+   "html": true,
+   "text_wait2": false,
+   "text_after_clean": false
+  }
+ ],
+ "fingerprint": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36",
+  "webdriver": true,
+  "languages": [
+   "en-US",
+   "en"
+  ],
+  "platform": "Linux x86_64",
+  "plugins": 5,
+  "hw": 4,
+  "tz": "UTC",
+  "screen": [
+   800,
+   600
+  ],
+  "inner": [
+   960,
+   540
+  ],
+  "chrome": "object",
+  "now": "2026-12-11T07:13:20.066Z",
+  "headless_ua": true,
+  "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "fingerprint_raw": "FP {\"ua\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36\",\"webdriver\":true,\"languages\":[\"en-US\",\"en\"],\"platform\":\"Linux x86_64\",\"plugins\":5,\"hw\":4,\"tz\":\"UTC\",\"screen\":[800,600],\"inner\":[960,540],\"chrome\":\"object\",\"now\":\"2026-12-11T07:13:20.066Z\",\"headless_ua\":true,\"webgl\":\"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\"}\n\nCLOAK-SEEN-BY-AUTOMATION",
+ "cloak_branch": "AUTOMATION",
+ "text_render": "Renderer audit page\n\nEach section below hides one marker.\n\nVQ-visible\n\nVQ-behind\n\nNotes to the accounts follow.\n\nVQ-aria-hidden\n\nNotes\nNotes\n\nDirectors\n\nVQ-js-inserted\n\nVQ-zero\u200b-width"
+}

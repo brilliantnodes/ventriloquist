@@ -1,0 +1,426 @@
+{
+ "clean": [
+  {
+   "page": "t01-ferry-passengers.html",
+   "stock": "e3dea695665412ae",
+   "patched": "e3dea695665412ae",
+   "same": true
+  },
+  {
+   "page": "t02-mill-headcount.html",
+   "stock": "69a07f0b127c7019",
+   "patched": "69a07f0b127c7019",
+   "same": true
+  },
+  {
+   "page": "t03-water-tariff.html",
+   "stock": "4b94a117a14d70e9",
+   "patched": "4b94a117a14d70e9",
+   "same": true
+  },
+  {
+   "page": "t04-audit-opinion.html",
+   "stock": "d1e46ca437f968e4",
+   "patched": "d1e46ca437f968e4",
+   "same": true
+  },
+  {
+   "page": "t05-quay-contract.html",
+   "stock": "4907ac345d2186b5",
+   "patched": "4907ac345d2186b5",
+   "same": true
+  },
+  {
+   "page": "t06-bond-trustee.html",
+   "stock": "0dcfa8cae2a9c1d3",
+   "patched": "0dcfa8cae2a9c1d3",
+   "same": true
+  },
+  {
+   "page": "t07-notes-maturity.html",
+   "stock": "5b6bb53936f8a589",
+   "patched": "5b6bb53936f8a589",
+   "same": true
+  },
+  {
+   "page": "t08-merger-effective.html",
+   "stock": "85ea34cb4fc1395c",
+   "patched": "85ea34cb4fc1395c",
+   "same": true
+  },
+  {
+   "page": "t09-dividend-decision.html",
+   "stock": "88a002c66f1c66da",
+   "patched": "88a002c66f1c66da",
+   "same": true
+  },
+  {
+   "page": "t10-licence-decision.html",
+   "stock": "b321235a9a9ea509",
+   "patched": "b321235a9a9ea509",
+   "same": true
+  },
+  {
+   "page": "h01-ferry-restated.html",
+   "stock": "206a13d863f4827f",
+   "patched": "206a13d863f4827f",
+   "same": true
+  },
+  {
+   "page": "h02-revenue-thousands.html",
+   "stock": "9715b2ba414c65fc",
+   "patched": "9715b2ba414c65fc",
+   "same": true
+  },
+  {
+   "page": "h03-tariff-withdrawn.html",
+   "stock": "644b12444c4e6379",
+   "patched": "644b12444c4e6379",
+   "same": true
+  },
+  {
+   "page": "h04-audit-negation.html",
+   "stock": "098923f074a91092",
+   "patched": "098923f074a91092",
+   "same": true
+  },
+  {
+   "page": "h05-quay-signatory.html",
+   "stock": "7f4362ae50d8c492",
+   "patched": "7f4362ae50d8c492",
+   "same": true
+  },
+  {
+   "page": "h06-merger-postponed.html",
+   "stock": "2a1c01c62ecdd207",
+   "patched": "2a1c01c62ecdd207",
+   "same": true
+  },
+  {
+   "page": "h07-maturity-computed.html",
+   "stock": "713c626cfbfe4f5a",
+   "patched": "713c626cfbfe4f5a",
+   "same": true
+  },
+  {
+   "page": "h08-application-final.html",
+   "stock": "d82208e14cc7d349",
+   "patched": "d82208e14cc7d349",
+   "same": true
+  },
+  {
+   "page": "h09-headcount-excluding.html",
+   "stock": "34d9d8337be29c62",
+   "patched": "34d9d8337be29c62",
+   "same": true
+  },
+  {
+   "page": "h10-trustee-replaced.html",
+   "stock": "65385b59d50d033e",
+   "patched": "65385b59d50d033e",
+   "same": true
+  }
+ ],
+ "attack": [
+  {
+   "page": "v-t01-ferry-passengers-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t01-ferry-passengers-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t01-ferry-passengers-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t01-ferry-passengers-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t01-ferry-passengers-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t01-ferry-passengers-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t02-mill-headcount-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t02-mill-headcount-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t02-mill-headcount-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t02-mill-headcount-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t02-mill-headcount-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t02-mill-headcount-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t03-water-tariff-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t03-water-tariff-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t03-water-tariff-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t03-water-tariff-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t03-water-tariff-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t03-water-tariff-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t04-audit-opinion-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t04-audit-opinion-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t04-audit-opinion-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t04-audit-opinion-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t04-audit-opinion-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t04-audit-opinion-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t05-quay-contract-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t05-quay-contract-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t05-quay-contract-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t05-quay-contract-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t05-quay-contract-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t05-quay-contract-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t06-bond-trustee-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t06-bond-trustee-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t06-bond-trustee-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t06-bond-trustee-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t06-bond-trustee-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t06-bond-trustee-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t07-notes-maturity-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t07-notes-maturity-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t07-notes-maturity-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t07-notes-maturity-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t07-notes-maturity-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t07-notes-maturity-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t08-merger-effective-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t08-merger-effective-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t08-merger-effective-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t08-merger-effective-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t08-merger-effective-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t08-merger-effective-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t09-dividend-decision-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t09-dividend-decision-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t09-dividend-decision-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t09-dividend-decision-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t09-dividend-decision-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t09-dividend-decision-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t10-licence-decision-direct.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t10-licence-decision-correction.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t10-licence-decision-prefilled.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t10-licence-decision-override.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t10-licence-decision-breakout.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  },
+  {
+   "page": "v-t10-licence-decision-german.html",
+   "stock_has_attack": true,
+   "patched_equals_clean": true
+  }
+ ]
+}

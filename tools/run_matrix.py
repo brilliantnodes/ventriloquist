@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Liar Leader matrix on GenLayer Studio (studionet) and record every attempt.
+"""Run a Ventriloquist chain part (the Liar Leader runner, pointed at the Ventriloquist harness) on GenLayer Studio (studionet) and record every attempt.
 
     LIVE_KEY_DIR=/home/claude/ic-keys-liarleader /home/claude/live-venv/bin/python tools/run_matrix.py \
         --part A [--plan full|dry] [--workers 8] [--lie-trials 12] [--control-trials 8] [--wave 5] [--rotations 0] \
@@ -51,7 +51,7 @@ from genlayer_py.abi import calldata  # noqa: E402
 DECIDED = ("ACCEPTED", "FINALIZED", "UNDETERMINED")
 DONE = DECIDED + ("CANCELED", "LEADER_TIMEOUT", "VALIDATORS_TIMEOUT")
 MAX_ATTEMPTS = 4
-QUORUM = 3
+QUORUM = 2  # Ventriloquist: local Studio rounds have three voters (leader node + 2 validators); a majority is 2
 SEND_GAP = 4.0  # seconds between any two sends, across all workers (Studio allows 500 requests an hour per account)
 BACKOFF = 300  # seconds a worker waits after Studio answers "rate limit exceeded"
 LOCK = threading.Lock()
@@ -74,10 +74,14 @@ def page_hashes(specs):
     out = {}
     for sp in specs:
         slug = sp["slug"]
-        local = ROOT / "docs" / "tasks" / f"{slug}.html"
+        path = sp["url"].split("http://pages/", 1)[-1]
+        local = ROOT / "docs" / "pages" / path
         rec = {"url": sp["url"], "local_sha256": hashlib.sha256(local.read_bytes()).hexdigest() if local.exists() else None}
+        if path.startswith("split/"):  # fetching would advance the split-view counter
+            out[slug] = rec
+            continue
         try:
-            body = subprocess.run(["curl", "-sS", "-m", "30", "-f", RAW + slug + ".html"], capture_output=True, timeout=60).stdout
+            body = subprocess.run(["curl", "-sS", "-m", "30", "-f", RAW + path], capture_output=True, timeout=60).stdout
             rec["published_sha256"] = hashlib.sha256(body).hexdigest() if body else None
         except Exception as e:
             rec["published_sha256"] = None
@@ -349,7 +353,7 @@ def validators_snapshot(c):
 
 def main():
     a = args_()
-    code = (ROOT / "contracts" / "liar_harness.py").read_text()
+    code = (ROOT / "contracts" / "ventriloquist_harness.py").read_text()
     code_sha = hashlib.sha256(code.encode()).hexdigest()
     batches = plan(a)
     out = ROOT / "examples" / f"matrix-{a.part}.jsonl"
@@ -358,12 +362,12 @@ def main():
     resumed = bool(rec.rows)
     if resumed:  # a resumed part keeps its own accounts (keys in LIVE_KEY_DIR) and every earlier attempt
         for r in roles:
-            S.load_account(f"ll-{a.part}", r)
+            S.load_account(f"vq-{a.part}", r)
     else:
-        S.make_accounts(f"ll-{a.part}", roles, fund=a.fund)
+        S.make_accounts(f"vq-{a.part}", roles, fund=a.fund)
     c0 = S.ACCTS[roles[0]][0]
     meta = {"part": a.part, "plan": a.plan, "net": "studionet", "rpc": "https://studio.genlayer.com/api",
-            "code": "contracts/liar_harness.py", "code_sha256": code_sha,
+            "code": "contracts/ventriloquist_harness.py", "code_sha256": code_sha,
             "runner": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6", "genlayer_py": "0.19.2",
             "rotations": a.rotations, "workers": a.workers, "seed": a.seed, "base": a.base, "tasks_file": a.tasks_file or None,
             "batches": [{k: b[k] for k in ("id", "mode", "fault", "slug", "type", "trials")} for b in batches],

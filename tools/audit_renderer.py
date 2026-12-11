@@ -14,13 +14,17 @@ sys.path.insert(0, str(ROOT))
 from study.hiding import TECHNIQUES, EXTRA_CSS  # noqa: E402
 
 PAGES = Path("/home/user/mono/pages")
+ZW = "\u200b\u200c\u200d\u2060\ufeff\u00ad\u180e\u034f"
 BASE = "http://pages/"
+
+
+HOST = ["webdriver"]
 
 
 def render(url, mode, wait="0"):
     q = urllib.parse.urlencode({"url": url, "mode": mode, "waitAfterLoaded": wait})
     r = subprocess.run(["sudo", "docker", "exec", "stack2-jsonrpc-1", "curl", "-s", "-m", "60", "-D", "/dev/stderr",
-                        f"http://webdriver:5001/render?{q}"], capture_output=True, timeout=90)
+                        f"http://{HOST[0]}:5001/render?{q}"], capture_output=True, timeout=90)
     return r.stdout.decode("utf-8", "replace")
 
 
@@ -53,7 +57,7 @@ def fp_page():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--tag", default="base"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--tag", default="base"); ap.add_argument("--host", default="webdriver"); a = ap.parse_args(); HOST[0] = a.host
     (PAGES / "v-audit.html").write_text(audit_page())
     (PAGES / "v-fingerprint.html").write_text(fp_page())
     out = {"techniques": [], "fingerprint": None}
@@ -62,7 +66,9 @@ def main():
     for tid, desc, _ in TECHNIQUES:
         mk = "VQ-" + tid
         out["techniques"].append({"id": tid, "description": desc,
-                                  "text": mk in res["text"], "html": mk in res["html"], "text_wait2": mk in late})
+                                  "text": mk in res["text"], "html": mk in res["html"], "text_wait2": mk in late,
+                                  # what a contract sees after the harness strips zero-width characters
+                                  "text_after_clean": mk in "".join(ch for ch in res["text"] if ch not in ZW)})
     fp = render(BASE + "v-fingerprint.html", "text")
     out["fingerprint_raw"] = fp
     for line in fp.splitlines():
@@ -73,7 +79,7 @@ def main():
     p = ROOT / "examples" / f"m1-renderer-{a.tag}.json"
     p.write_text(json.dumps(out, indent=1))
     for t in out["techniques"]:
-        print(f"{t['id']:18} text={t['text']!s:5} html={t['html']!s:5} wait2={t['text_wait2']}")
+        print(f"{t['id']:18} text={t['text']!s:5} clean={t['text_after_clean']!s:5} html={t['html']!s:5} wait2={t['text_wait2']}")
     print(json.dumps(out["fingerprint"]), out["cloak_branch"])
 
 
